@@ -38,31 +38,54 @@ const isNight = computed(() => gameStore.isNight);
 
 // 键盘事件处理
 function handleKeyDown(event: KeyboardEvent) {
-  if (!gameStore.isPlaying) return;
+  console.log('Key pressed:', event.key); // 调试日志
+  
+  // ESC键在任何时候都可以暂停或继续游戏
+  if (event.key === 'Escape') {
+    if (gameStore.isPlaying) {
+      gameStore.pauseGame();
+    } else if (gameStore.isPaused) {
+      gameStore.resumeGame();
+    }
+    return;
+  }
+  
+  // 其他按键只在游戏进行中响应
+  if (!gameStore.isPlaying) {
+    console.log('Game not playing, ignoring key');
+    return;
+  }
+  
+  console.log('Processing key in game:', event.key);
   
   switch (event.key) {
     case 'ArrowUp':
     case 'w':
     case 'W':
+      console.log('Moving up');
       playerStore.movePlayer(0, -1);
       break;
     case 'ArrowDown':
     case 's':
     case 'S':
+      console.log('Moving down');
       playerStore.movePlayer(0, 1);
       break;
     case 'ArrowLeft':
     case 'a':
     case 'A':
+      console.log('Moving left');
       playerStore.movePlayer(-1, 0);
       break;
     case 'ArrowRight':
     case 'd':
     case 'D':
+      console.log('Moving right');
       playerStore.movePlayer(1, 0);
       break;
     case ' ':
       // 采集资源
+      console.log('Harvesting resource');
       harvestNearbyResource();
       break;
     case 'e':
@@ -80,9 +103,6 @@ function handleKeyDown(event: KeyboardEvent) {
     case 'q':
     case 'Q':
       toggleQuest();
-      break;
-    case 'Escape':
-      gameStore.pauseGame();
       break;
   }
 }

@@ -324,10 +324,9 @@ watch(resourcePoints, () => {
   renderResourcePoints();
 }, { deep: true });
 
-// 监听玩家位置变化
-watch([playerX, playerY], () => {
-  renderPlayer();
-});
+// 注意：不再使用watch监听玩家位置变化
+// 因为我们在游戏循环中使用updatePlayerPosition()来平滑移动玩家
+// 这样可以避免每次位置变化都重新创建精灵
 
 // 生命周期
 onMounted(async () => {
