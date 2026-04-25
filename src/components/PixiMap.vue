@@ -20,6 +20,10 @@ let tileGraphics: Graphics[] = [];
 let resourceSprites: Container[] = [];
 let playerSprite: Graphics | null = null;
 
+// 地图偏移量
+let mapOffsetX = 0;
+let mapOffsetY = 0;
+
 // 计算属性
 const mapWidth = computed(() => mapStore.mapWidth);
 const mapHeight = computed(() => mapStore.mapHeight);
@@ -142,11 +146,38 @@ function renderResourcePoints() {
     container.x = resourcePoint.x * tileSize.value;
     container.y = resourcePoint.y * tileSize.value;
     
-    // 根据资源类型绘制不同的图标
+    // 绘制可点击区域
     const graphics = new Graphics();
-    const icon = getResourceIcon(resourcePoint.type);
+    graphics.rect(0, 0, tileSize.value, tileSize.value);
+    graphics.fill(0x000000, 0.01); // 透明背景，用于点击检测
     
-    // 创建文本
+    // 设置交互属性
+    container.interactive = true;
+    container.cursor = 'pointer';
+    
+    // 存储资源点ID，用于点击时识别
+    (container as any).resourceId = resourcePoint.id;
+    
+    // 添加点击事件
+    container.on('pointerdown', () => {
+      handleResourceClick(resourcePoint.id);
+    });
+    
+    // 添加悬停效果
+    container.on('pointerover', () => {
+      graphics.clear();
+      graphics.rect(0, 0, tileSize.value, tileSize.value);
+      graphics.fill(0x000000, 0.2); // 悬停时显示半透明背景
+    });
+    
+    container.on('pointerout', () => {
+      graphics.clear();
+      graphics.rect(0, 0, tileSize.value, tileSize.value);
+      graphics.fill(0x000000, 0.01); // 恢复透明背景
+    });
+    
+    // 创建图标文本
+    const icon = getResourceIcon(resourcePoint.type);
     const text = new Text({
       text: icon,
       style: textStyle,
@@ -161,6 +192,31 @@ function renderResourcePoints() {
     
     mapContainerPixi.addChild(container);
     resourceSprites.push(container);
+  }
+}
+
+// 处理资源点击
+function handleResourceClick(resourceId: string) {
+  // 发出事件，通知父组件处理点击
+  // 这里使用全局事件或直接调用store的方法
+  const resourcePoint = resourcePoints.value.find(rp => rp.id === resourceId);
+  if (resourcePoint) {
+    // 计算玩家与资源点的距离
+    const dx = Math.abs(playerStore.playerX - resourcePoint.x);
+    const dy = Math.abs(playerStore.playerY - resourcePoint.y);
+    
+    // 如果距离在1以内，可以直接采集
+    if (dx <= 1 && dy <= 1) {
+      // 直接在组件内部处理，或者发出事件
+      // 这里我们可以发出一个自定义事件
+      const event = new CustomEvent('resource-click', {
+        detail: { resourceId, resourcePoint }
+      });
+      window.dispatchEvent(event);
+    } else {
+      // 距离太远，提示玩家需要靠近
+      console.log('距离太远，无法采集');
+    }
   }
 }
 
@@ -196,48 +252,51 @@ function renderPlayer() {
   // 创建玩家精灵
   playerSprite = new Graphics();
   
-  // 绘制玩家
-  const px = playerX.value * tileSize.value + tileSize.value / 2;
-  const py = playerY.value * tileSize.value + tileSize.value / 2;
+  // 绘制玩家 - 注意：在PixiJS中，图形应该绘制在(0, 0)相对于精灵的位置
+  // 然后通过设置精灵的x和y来定位
   const radius = tileSize.value / 3;
   
-  // 绘制圆形背景
-  playerSprite.circle(px, py, radius);
+  // 绘制圆形背景（相对于精灵原点）
+  playerSprite.circle(0, 0, radius);
   playerSprite.fill(0xFFD700);
   playerSprite.stroke({
     width: 2,
     color: 0xFFFFFF,
   });
   
+  // 设置精灵位置到瓦片中心
+  playerSprite.x = playerX.value * tileSize.value + tileSize.value / 2;
+  playerSprite.y = playerY.value * tileSize.value + tileSize.value / 2;
+  
   // 添加发光效果
   playerSprite.filters = [
     // 这里可以添加发光滤镜，但为了简化，暂时不添加
   ];
   
+  // 设置交互属性，使玩家可点击
+  playerSprite.interactive = true;
+  playerSprite.cursor = 'pointer';
+  
   mapContainerPixi.addChild(playerSprite);
+}
+
+// 更新玩家位置
+function updatePlayerPosition() {
+  if (!playerSprite) return;
+  
+  // 目标位置
+  const targetX = playerX.value * tileSize.value + tileSize.value / 2;
+  const targetY = playerY.value * tileSize.value + tileSize.value / 2;
+  
+  // 平滑移动（使用简单的线性插值）
+  playerSprite.x += (targetX - playerSprite.x) * 0.2;
+  playerSprite.y += (targetY - playerSprite.y) * 0.2;
 }
 
 // 游戏循环
 function gameLoop() {
   // 更新玩家位置
-  if (playerSprite && mapContainerPixi) {
-    const px = playerX.value * tileSize.value + tileSize.value / 2;
-    const py = playerY.value * tileSize.value + tileSize.value / 2;
-    
-    // 平滑移动玩家
-    playerSprite.x = px - playerSprite.x;
-    playerSprite.y = py - playerSprite.y;
-    
-    // 重新渲染玩家（简化处理）
-    playerSprite.clear();
-    const radius = tileSize.value / 3;
-    playerSprite.circle(px, py, radius);
-    playerSprite.fill(0xFFD700);
-    playerSprite.stroke({
-      width: 2,
-      color: 0xFFFFFF,
-    });
-  }
+  updatePlayerPosition();
   
   // 更新夜晚效果
   updateNightEffect();

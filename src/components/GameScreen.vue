@@ -150,13 +150,34 @@ function closeAllPanels() {
   showQuest.value = false;
 }
 
+// 处理资源点击事件
+function handleResourceClickEvent(event: Event) {
+  const customEvent = event as CustomEvent;
+  const { resourceId, resourcePoint } = customEvent.detail;
+  
+  if (resourcePoint) {
+    // 调用相同的采集逻辑
+    if (playerStore.stats.energy >= 5) {
+      playerStore.consumeEnergy(5);
+      
+      const drops = mapStore.harvestResourcePoint(resourcePoint, 50);
+      
+      for (const drop of drops) {
+        inventoryStore.addItem(drop.itemType as any, drop.minCount);
+      }
+    }
+  }
+}
+
 // 生命周期
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('resource-click', handleResourceClickEvent);
 });
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('resource-click', handleResourceClickEvent);
 });
 </script>
 
